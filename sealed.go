@@ -10,8 +10,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"maps"
-	"slices"
 	"strconv"
 	"time"
 )
@@ -136,62 +134,4 @@ func (k cacheKeys) decodeState(blob []byte) (storedState, bool) {
 
 func formatMillis(t time.Time) string {
 	return strconv.FormatInt(t.UnixMilli(), 10)
-}
-
-func sortedKeys(m map[string]string) []string {
-	return slices.Sorted(maps.Keys(m))
-}
-
-// toValues merges the entries over the defaults: server values win.
-func toValues(entries []secretEntry, defaults map[string]string) map[string]string {
-	values := make(map[string]string, len(entries)+len(defaults))
-	for k, v := range defaults {
-		values[k] = v
-	}
-	for _, e := range entries {
-		values[e.Key] = e.Value
-	}
-	return values
-}
-
-// ChangeSet names the keys a refresh added, changed or removed. It holds key
-// names only, never values. Each list is sorted.
-type ChangeSet struct {
-	Added   []string
-	Changed []string
-	Removed []string
-}
-
-func (c ChangeSet) empty() bool {
-	return len(c.Added)+len(c.Changed)+len(c.Removed) == 0
-}
-
-func (c ChangeSet) touches(keys map[string]bool) bool {
-	for _, list := range [][]string{c.Added, c.Changed, c.Removed} {
-		for _, key := range list {
-			if keys[key] {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func diffValues(before, after map[string]string) ChangeSet {
-	var changes ChangeSet
-	for _, key := range sortedKeys(after) {
-		old, ok := before[key]
-		switch {
-		case !ok:
-			changes.Added = append(changes.Added, key)
-		case old != after[key]:
-			changes.Changed = append(changes.Changed, key)
-		}
-	}
-	for _, key := range sortedKeys(before) {
-		if _, ok := after[key]; !ok {
-			changes.Removed = append(changes.Removed, key)
-		}
-	}
-	return changes
 }

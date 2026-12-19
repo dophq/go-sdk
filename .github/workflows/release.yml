@@ -7,7 +7,7 @@ name: Release
 #   git tag v0.2.0
 #   git push origin v0.2.0
 #
-# Before tagging, set Version in client.go and add a "## 0.2.0" section to
+# Before tagging, set Version in version.go and add a "## 0.2.0" section to
 # CHANGELOG.md.
 on:
   push:
@@ -46,9 +46,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#v}"
-          code_version=$(sed -nE 's/^const Version = "([^"]+)"/\1/p' client.go)
+          code_version=$(sed -nE 's/^const Version = "([^"]+)"/\1/p' version.go)
           if [ "$version" != "$code_version" ]; then
-            echo "::error::Tag $TAG does not match Version $code_version in client.go."
+            echo "::error::Tag $TAG does not match Version $code_version in version.go."
             exit 1
           fi
 

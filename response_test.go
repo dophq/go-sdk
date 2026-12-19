@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -67,5 +68,12 @@ func TestValidateSnapshotNamesTheKeyButNeverTheValue(t *testing.T) {
 	}
 	if strings.Contains(fmt.Sprintf("%v %+v", e, e.Issues), "hunter2") {
 		t.Errorf("the value leaked: %v", e)
+	}
+}
+
+func TestToValuesLetsServerValuesWinOverDefaults(t *testing.T) {
+	got := toValues([]secretEntry{{"A", "server"}}, map[string]string{"A": "default", "B": "default"})
+	if !reflect.DeepEqual(got, map[string]string{"A": "server", "B": "default"}) {
+		t.Errorf("got %v", got)
 	}
 }

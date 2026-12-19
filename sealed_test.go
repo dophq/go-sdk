@@ -109,21 +109,3 @@ func TestReadsACopyTheNodeSDKWrote(t *testing.T) {
 		t.Errorf("got %+v", state)
 	}
 }
-
-func TestToValuesLetsServerValuesWinOverDefaults(t *testing.T) {
-	got := toValues([]secretEntry{{"A", "server"}}, map[string]string{"A": "default", "B": "default"})
-	if !reflect.DeepEqual(got, map[string]string{"A": "server", "B": "default"}) {
-		t.Errorf("got %v", got)
-	}
-}
-
-func TestDiffValuesByKey(t *testing.T) {
-	got := diffValues(
-		map[string]string{"KEEP": "1", "CHANGE": "old", "GONE": "x"},
-		map[string]string{"KEEP": "1", "CHANGE": "new", "NEW": "y"},
-	)
-	want := ChangeSet{Added: []string{"NEW"}, Changed: []string{"CHANGE"}, Removed: []string{"GONE"}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got %+v", got)
-	}
-}

@@ -3,6 +3,8 @@ package dopbase
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -132,4 +134,20 @@ func responseInvalid(message, requestID string, issues []Issue) *Error {
 		Issues:    issues,
 		msg:       "The runtime response was invalid: " + message,
 	}
+}
+
+func sortedKeys(m map[string]string) []string {
+	return slices.Sorted(maps.Keys(m))
+}
+
+// toValues merges the entries over the defaults: server values win.
+func toValues(entries []secretEntry, defaults map[string]string) map[string]string {
+	values := make(map[string]string, len(entries)+len(defaults))
+	for k, v := range defaults {
+		values[k] = v
+	}
+	for _, e := range entries {
+		values[e.Key] = e.Value
+	}
+	return values
 }

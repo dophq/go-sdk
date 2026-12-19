@@ -1,6 +1,9 @@
 package dopbase
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // InjectOptions controls Client.Inject.
 type InjectOptions struct {
@@ -104,4 +107,47 @@ func toSet(keys []string) map[string]bool {
 		set[k] = true
 	}
 	return set
+}
+
+// Inject copies the values into the process environment, for code that reads
+// os.Getenv. It leaves variables that are already set alone unless Override
+// is on, and never sets PATH, HOME, PS1, PS2 or names starting with DOPBASE_,
+// XDG_ or LC_. Names that make a program load extra code are skipped with a
+// warning unless listed in Allow. Afterwards DOPBASE_TOKEN is removed from the
+// environment, so child processes can't read it, unless KeepToken is on.
+//
+// The environment is shared by the whole process: call Inject at startup,
+// before other goroutines read it.
+func (c *Client) Inject(opts InjectOptions) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.state == nil {
+		return notLoadedError()
+	}
+	if err := c.injectLocked(opts); err != nil {
+		return &Error{kind: ErrConfig, Code: "INJECT_FAILED", msg: "Couldn't write the secrets into the environment.", err: err}
+	}
+	if opts.Sync {
+		synced := opts
+		c.sync = &synced
+	}
+	return nil
+}
+
+func (c *Client) injectLocked(opts InjectOptions) error {
+	result, err := inject(c.env, c.values, opts, c.injected)
+	if err != nil {
+		return err
+	}
+	if len(result.blocked) > 0 {
+		c.warn("Not injecting " + strings.Join(result.blocked, ", ") +
+			": these names load extra code. List them in InjectOptions.Allow to inject them anyway.")
+	}
+	if !opts.KeepToken {
+		if err := takeEnv(c.env, "DOPBASE_TOKEN"); err != nil {
+			return err
+		}
+	}
+	c.debug(fmt.Sprintf("injected %d variables into the environment", len(result.set)))
+	return nil
 }
