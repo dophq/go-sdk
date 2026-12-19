@@ -13,6 +13,11 @@ permissions:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        # PowerShell, the Windows default, splits -coverprofile=coverage.out
+        # into two arguments.
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
