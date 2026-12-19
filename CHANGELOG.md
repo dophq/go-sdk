@@ -2,11 +2,11 @@
 
 All notable changes to the Dopbase Go SDK are documented in this file.
 
-## Unreleased
+## 0.1.0 - 2026-12-19
 
 First release, as the Go module `github.com/dophq/go-sdk`. It loads an
-environment's secrets from a Dopbase server at runtime and picks up changes
-without a restart. It behaves like the
+environment's secrets from a [Dopbase](https://dopbase.com) server at
+runtime and picks up changes without a restart. It behaves like the
 [Node SDK](https://github.com/dophq/node-sdk) 0.1.2: same environment
 variables, endpoint, checks and error codes.
 
