@@ -369,7 +369,7 @@ func validateError(environment string, err error) *Error {
 	return &Error{
 		kind:   ErrValidation,
 		Code:   codeSchema,
-		Issues: append([]Issue(nil), issues...),
+		Issues: append(Issues(nil), issues...),
 		msg:    strings.Join(lines, "\n"),
 		err:    err,
 	}

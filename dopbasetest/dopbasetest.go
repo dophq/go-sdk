@@ -37,9 +37,13 @@ type Client struct {
 const environmentID = "env_000000"
 
 // New returns a Client that isn't loaded yet; call Load as with a real one.
+// It panics if given more than one Options, like a bad call in a test should.
 func New(values map[string]string, opts ...Options) *Client {
+	if len(opts) > 1 {
+		panic("dopbasetest.New takes at most one Options")
+	}
 	var o Options
-	if len(opts) > 0 {
+	if len(opts) == 1 {
 		o = opts[0]
 	}
 	server := &fakeServer{

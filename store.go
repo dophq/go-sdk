@@ -41,6 +41,7 @@ func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{entries: map[string][]byte{}}
 }
 
+// Get returns a copy of the bytes stored under key, or nil if there are none.
 func (m *MemoryStore) Get(_ context.Context, key string) ([]byte, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -50,6 +51,7 @@ func (m *MemoryStore) Get(_ context.Context, key string) ([]byte, error) {
 	return nil, nil
 }
 
+// Set stores a copy of value under key.
 func (m *MemoryStore) Set(_ context.Context, key string, value []byte) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -71,6 +73,8 @@ func NewFileStore(dir string) *FileStore {
 
 var hexKey = regexp.MustCompile(`^[0-9a-f]+$`)
 
+// Get reads <key>.bin from the folder. It returns nil, nil when the file or
+// the folder doesn't exist, and an error when the folder is unsafe.
 func (s *FileStore) Get(_ context.Context, key string) ([]byte, error) {
 	path, err := s.path(key)
 	if err != nil {
@@ -89,6 +93,9 @@ func (s *FileStore) Get(_ context.Context, key string) ([]byte, error) {
 	return data, err
 }
 
+// Set writes <key>.bin with mode 0600, creating the folder with mode 0700 if
+// needed. It writes a temporary file and renames it, so a reader never sees
+// half a copy.
 func (s *FileStore) Set(_ context.Context, key string, value []byte) error {
 	path, err := s.path(key)
 	if err != nil {

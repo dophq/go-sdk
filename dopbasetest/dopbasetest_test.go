@@ -48,3 +48,12 @@ func TestRunsValidateLikeTheRealClient(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestNewRefusesASecondOptions(t *testing.T) {
+	defer func() {
+		if got := recover(); got != "dopbasetest.New takes at most one Options" {
+			t.Errorf("recovered %v", got)
+		}
+	}()
+	dopbasetest.New(nil, dopbasetest.Options{Environment: "a"}, dopbasetest.Options{Environment: "b"})
+}

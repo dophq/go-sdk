@@ -31,7 +31,7 @@ func TestNeverPrintsTheTokenOrValues(t *testing.T) {
 			t.Errorf("leaked: %s", out)
 		}
 	}
-	if !strings.Contains(printed[0], RedactedToken) || !strings.Contains(printed[1], RedactedToken) {
-		t.Errorf("the token isn't shown as %s: %s", RedactedToken, printed[0])
+	if !strings.Contains(printed[0], redactedToken) || !strings.Contains(printed[1], redactedToken) {
+		t.Errorf("the token isn't shown as %s: %s", redactedToken, printed[0])
 	}
 }

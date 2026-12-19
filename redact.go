@@ -7,8 +7,8 @@ import (
 	"strconv"
 )
 
-// RedactedToken is how the token appears anywhere a person could read it.
-const RedactedToken = "dbs_***"
+// redactedToken is how the token appears anywhere a person could read it.
+const redactedToken = "dbs_***"
 
 func (o Options) String() string {
 	return fmt.Sprintf("dopbase.Options{Server: %q, Token: %s, Env: %q, Refresh: %q}",
@@ -34,7 +34,7 @@ func redactToken(token string) string {
 	if token == "" {
 		return `""`
 	}
-	return RedactedToken
+	return redactedToken
 }
 
 func formatRedacted(f fmt.State, verb rune, text string) {
@@ -44,6 +44,7 @@ func formatRedacted(f fmt.State, verb rune, text string) {
 	_, _ = f.Write([]byte(text))
 }
 
+// String names the client by its server and never shows the token.
 func (c *Client) String() string { return "dopbase.Client(" + c.cfg.baseURL + ")" }
 
 // GoString keeps the token and values out of %#v.
@@ -55,7 +56,7 @@ func (c *Client) GoString() string {
 		environment = fmt.Sprintf("%q", c.state.snapshot.Environment)
 	}
 	return fmt.Sprintf("dopbase.Client{server: %q, token: %q, environment: %s, keys: %d}",
-		c.cfg.baseURL, RedactedToken, environment, len(c.values))
+		c.cfg.baseURL, redactedToken, environment, len(c.values))
 }
 
 // Format keeps the token and values out of %v and %+v.

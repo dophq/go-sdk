@@ -45,7 +45,7 @@ type Error struct {
 	// RequestID is the server's X-Request-Id, to quote when reporting a problem.
 	RequestID string
 	// Issues lists what failed validation, by key where there is one.
-	Issues []Issue
+	Issues Issues
 
 	kind error
 	msg  string
@@ -75,6 +75,8 @@ type Issue struct {
 // key. Each one appears on its own line of the SDK's error and in its Issues.
 type Issues []Issue
 
+// Error joins the issues with "; ", each written as "KEY: message" when it
+// names a key.
 func (is Issues) Error() string {
 	parts := make([]string, len(is))
 	for i, issue := range is {

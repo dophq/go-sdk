@@ -168,7 +168,7 @@ func TestValidateTurnsAPlainErrorIntoOneIssue(t *testing.T) {
 	client, _ := newTestClient(t, server, Options{Validate: func(map[string]string) error { return cause }})
 	err := client.Load(context.Background())
 	e := asError(t, err)
-	if !reflect.DeepEqual(e.Issues, []Issue{{Message: "PORT is required"}}) || !errors.Is(err, cause) {
+	if !reflect.DeepEqual(e.Issues, Issues{{Message: "PORT is required"}}) || !errors.Is(err, cause) {
 		t.Errorf("issues = %+v, err = %v", e.Issues, err)
 	}
 }
