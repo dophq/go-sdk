@@ -75,6 +75,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+          cache: false
 
       # Makes the version show up on proxy.golang.org and pkg.go.dev right away
       # instead of on the first `go get`.

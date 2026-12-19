@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ matrix.go }}
+          # There is no go.sum to key a cache on: the module has no dependencies.
+          cache: false
       - name: Check formatting
         if: runner.os == 'Linux'
         run: |
@@ -42,3 +44,20 @@ jobs:
           fi
       - run: go vet ./...
       - run: go test -race -count=1 -coverprofile=coverage.out ./...
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Check go.mod is tidy
+        run: go mod tidy -diff
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # The module has no dependencies, so only the workflow actions need bumps.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
