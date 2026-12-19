@@ -8,10 +8,11 @@ Load secrets and environment variables at runtime in Go servers, containers
 and serverless functions. Standard library only, no third-party dependencies.
 
 The official Go SDK for [Dopbase](https://dopbase.com), the
-[open-source](https://github.com/dopbase/dopbase), self-hosted secrets manager
-that ships as a single binary. It loads the secrets of a Dopbase environment
-into your program at runtime with a runner token, so no `.env` file travels
-with your code.
+[open-source](https://github.com/dophq/dopbase), self-hosted secrets manager
+that ships as a single binary. It loads the secrets of a Dopbase
+[environment](https://docs.dopbase.com/guide/projects-environments-secrets) into your program at
+runtime with a [runner token](https://docs.dopbase.com/reference/glossary#runner-token), so no
+`.env` file travels with your code.
 
 The SDK keeps the values in memory and checks for changes with a conditional
 request. It also keeps an encrypted copy, so a cold start or a Dopbase outage
@@ -26,14 +27,17 @@ same endpoint, same checks, same error codes. See
 go get github.com/dophq/go-sdk
 ```
 
-Go 1.25 or later.
+The package name is `dopbase`. Go 1.25 or later.
 
 ## Quick start
 
-Create a [runner token](https://docs.dopbase.com/reference/glossary) for the
-environment in the Dopbase Admin UI or with
-[`dopbase token create`](https://docs.dopbase.com/cli/commands), then set two
-environment variables:
+You need a Dopbase server, either your own
+([quick start](https://docs.dopbase.com/guide/quick-start)) or
+[Dopbase Cloud](https://docs.dopbase.com/cloud/). Create a
+[runner token](https://docs.dopbase.com/reference/glossary#runner-token) for the environment in
+the [Admin UI](https://docs.dopbase.com/ui/projects-environments) or with
+[`dopbase token create`](https://docs.dopbase.com/cli/commands), then set two environment
+variables:
 
 ```bash
 DOPBASE_SERVER=acme.dopbase.dev
@@ -118,7 +122,10 @@ Injection leaves variables that are already set alone unless you pass
 `Override`. It never sets `PATH`, `HOME`, `PS1`, `PS2`, or names starting with
 `DOPBASE_`, `XDG_` or `LC_`. Names that make a program load extra code
 (`LD_PRELOAD`, `DYLD_INSERT_LIBRARIES`, `NODE_OPTIONS` and a few others) are
-skipped with a warning unless you list them in `Allow`. Afterwards
+skipped with a warning unless you list them in `Allow`. These are the same
+[reserved names](https://docs.dopbase.com/guide/run-an-application#reserved-names) and
+[code-loading names](https://docs.dopbase.com/guide/run-an-application#names-that-load-code) that
+`dopbase run` skips. Afterwards
 `DOPBASE_TOKEN` is removed from the environment, so child processes can't
 read it. Another client in the same process still finds it.
 
@@ -139,7 +146,9 @@ race with them.
 ### Migrate from godotenv
 
 godotenv reads a `.env` file from disk. This SDK reads the same values from
-your Dopbase server, so they stay out of the repo and the image.
+your Dopbase server, so they stay out of the repo and the image. For why that
+matters, see [dotenv explained](https://dopbase.com/blog/dotenv-explained) and
+[committed a secret? Removing the file is not enough](https://dopbase.com/blog/committed-a-secret-removing-the-file-is-not-enough).
 
 | godotenv                              | dopbase                                  |
 | ------------------------------------- | ---------------------------------------- |
@@ -158,7 +167,7 @@ first.
 | ------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DOPBASE_SERVER`    | `Server` | The server, such as `acme.dopbase.dev`                                                                                                              |
 | `DOPBASE_TOKEN`     | `Token`  | A runner token: `dbs_` followed by 43 characters                                                                                                    |
-| `DOPBASE_ENV`       | `Env`    | Optional. The environment you expect (`env_…` or `project/env`). If the token belongs to another one, the server refuses before reading any value   |
+| `DOPBASE_ENV`       | `Env`    | Optional. The environment you expect (`env_…` or `project/env`). If the token belongs to another one, the server refuses before reading any value. See [environment targeting](https://docs.dopbase.com/cli/environment-targeting) |
 | `DOPBASE_CACHE_DIR` |          | Where the encrypted copy is kept                                                                                                                    |
 | `DEBUG=dopbase`     |          | Debug messages on stderr when you pass no `Logger`                                                                                                  |
 
@@ -166,7 +175,8 @@ first.
 `https://acme.dopbase.dev`) or a URL with a base path such as
 `https://example.com/dopbase`. Plain `http://` is allowed only for
 `localhost`, `127.0.0.1` and `[::1]`. Write an international domain in its
-`xn--` form. The Dopbase CLI reads the same variable. The SDK ignores
+`xn--` form. The Dopbase CLI reads the
+[same variable](https://docs.dopbase.com/cli/environment-variables). The SDK ignores
 `DOPBASE_HOST`, which a Dopbase server uses for the address it listens on, and
 `DOPBASE_URL`, the CLI's name for it before Dopbase 0.2.4.
 
@@ -226,7 +236,9 @@ check fails, and also while the server's current values fail `Validate`.
 | No network and no stored copy                                        | `Load` fails, so the program stops at startup instead of running without secrets                                                                                       |
 
 Background failures go to `OnError` listeners, or to the logger as warnings if
-there are none. They never crash the program.
+there are none. They never crash the program. For server-side causes, such as
+a revoked token or an unreachable server, see
+[troubleshooting](https://docs.dopbase.com/reference/troubleshooting).
 
 Every error is a `*dopbase.Error` with a stable `Code`, plus `Status` and the
 server's `RequestID` when it came from a response. Match the kind with
@@ -342,20 +354,39 @@ The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/dophq/go-sdk
 - A cancelled request never falls back to the stored copy.
 - Release tags start with `v` (`v0.1.0`), as Go modules require.
 
+## Versioning
+
+Releases follow [semantic versioning](https://semver.org). Before 1.0, a minor
+release such as 0.2.0 may change the API, and a patch release such as 0.1.1
+won't. Read the [changelog](CHANGELOG.md) before you upgrade. The encrypted
+copy's format follows the Node SDK, so the two SDKs keep reading each other's
+copies across releases.
+
 ## Requirements
 
-A Dopbase server with the runtime gate (`GET /api/v1/runtime/secrets`) and a
-runner token. To set one up, follow the
+A Dopbase server with the
+[runtime gate](https://docs.dopbase.com/reference/api#runtime-secrets-for-runner-tokens)
+(`GET /api/v1/runtime/secrets`) and a runner token. See
+[product status](https://docs.dopbase.com/guide/product-status) for what the
+current server release includes. To set one up, follow the
 [quick start](https://docs.dopbase.com/guide/quick-start) or the
 [self-hosted](https://docs.dopbase.com/self-hosting/) guide. Go 1.25 or later.
 
 ## Learn more
 
-- [Dopbase](https://dopbase.com), the self-hosted secrets manager this SDK reads from
-- [Dopbase server on GitHub](https://github.com/dopbase/dopbase)
-- [Dopbase documentation](https://docs.dopbase.com/) and the
+- [Dopbase](https://dopbase.com), the self-hosted secrets manager this SDK reads from, and
+  [how it works](https://dopbase.com/how-it-works)
+- [Dopbase server on GitHub](https://github.com/dophq/dopbase)
+- [Dopbase documentation](https://docs.dopbase.com/), the [quick start](https://docs.dopbase.com/guide/quick-start) and the
   [REST API reference](https://docs.dopbase.com/reference/api)
+- [Projects, environments and secrets](https://docs.dopbase.com/guide/projects-environments-secrets)
+- [Giving AI agents access to secrets](https://dopbase.com/ai-agents)
+- The [Dopbase blog](https://dopbase.com/blog), for example
+  [the best open-source self-hosted secrets managers](https://dopbase.com/blog/best-open-source-self-hosted-secrets-manager),
+  [sharing env variables with a team](https://dopbase.com/blog/share-env-variables-with-team) and
+  [why development shouldn't have production secrets](https://dopbase.com/blog/development-should-not-have-production-secrets)
 - [Changelog](https://github.com/dophq/go-sdk/blob/main/CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md) and the [security policy](SECURITY.md)
 - [Issues and feature requests](https://github.com/dophq/go-sdk/issues)
 
 ## License

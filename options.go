@@ -32,11 +32,14 @@ type Options struct {
 	// Server is the Dopbase server, such as acme.dopbase.dev or
 	// https://example.com/dopbase. Defaults to DOPBASE_SERVER.
 	Server string
-	// Token is a runner token. Defaults to DOPBASE_TOKEN.
+	// Token is a runner token, created in the Admin UI or with
+	// `dopbase token create`. Defaults to DOPBASE_TOKEN. See
+	// https://docs.dopbase.com/reference/glossary#runner-token.
 	Token string
 	// Env is the environment you expect the token to belong to (env_… or
 	// project/env). The server refuses before reading any value if the token
-	// belongs to another one. Defaults to DOPBASE_ENV.
+	// belongs to another one. Defaults to DOPBASE_ENV. See
+	// https://docs.dopbase.com/cli/environment-targeting.
 	Env string
 
 	// Refresh defaults to RefreshAuto.
