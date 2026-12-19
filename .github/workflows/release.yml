@@ -2,7 +2,9 @@ name: Release
 
 # Pushing a version tag publishes that version: Go modules are served from the
 # tag itself, so the job checks the tag, asks the Go module proxy to fetch it,
-# and opens a GitHub release with its changelog entry. Go requires the "v":
+# and opens a GitHub release with its changelog entry. The tag needs the "v"
+# because Go only reads vX.Y.Z tags, but the release is titled without it
+# (0.2.0), like the changelog and the other Dopbase SDKs:
 #
 #   git tag v0.2.0
 #   git push origin v0.2.0
@@ -107,5 +109,5 @@ jobs:
 
           flags=()
           [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
-          gh release create "$TAG" --verify-tag --title "$TAG" \
+          gh release create "$TAG" --verify-tag --title "$VERSION" \
             --notes-file notes.md "${flags[@]}"
