@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # release.yml runs these jobs before it creates a release.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # 1.25 is the oldest version go.mod allows.
+        go: ['1.25.x', 'stable']
+        os: [ubuntu-latest]
+        include:
+          # store_other.go replaces the Unix folder checks on Windows.
+          - go: stable
+            os: windows-latest
+          - go: stable
+            os: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::Run gofmt on: $unformatted"
+            exit 1
+          fi
+      - run: go vet ./...
+      - run: go test -race -count=1 -coverprofile=coverage.out ./...

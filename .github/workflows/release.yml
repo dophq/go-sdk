@@ -1,0 +1,110 @@
+name: Release
+
+# Pushing a version tag publishes that version: Go modules are served from the
+# tag itself, so the job checks the tag, asks the Go module proxy to fetch it,
+# and opens a GitHub release with its changelog entry. Go requires the "v":
+#
+#   git tag v0.2.0
+#   git push origin v0.2.0
+#
+# Before tagging, set Version in client.go and add a "## 0.2.0" section to
+# CHANGELOG.md.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  github:
+    name: GitHub release
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check tag, version and changelog
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          code_version=$(sed -nE 's/^const Version = "([^"]+)"/\1/p' client.go)
+          if [ "$version" != "$code_version" ]; then
+            echo "::error::Tag $TAG does not match Version $code_version in client.go."
+            exit 1
+          fi
+
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $TAG points at a commit that is not on main."
+            exit 1
+          fi
+
+          if ! grep -qE "^## ${version//./\\.}( |$)" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $version' section."
+            exit 1
+          fi
+
+          case "$version" in
+            *-*) prerelease=true ;;
+            *) prerelease=false ;;
+          esac
+          {
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      # Makes the version show up on proxy.golang.org and pkg.go.dev right away
+      # instead of on the first `go get`.
+      - name: Fetch through the module proxy
+        env:
+          TAG: ${{ github.ref_name }}
+        # Run outside the checkout so Go resolves the tag as a dependency.
+        working-directory: ${{ runner.temp }}
+        run: GOPROXY=https://proxy.golang.org go list -m "github.com/dophq/go-sdk@$TAG"
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::notice::Release $TAG already exists."
+            exit 0
+          fi
+
+          # The changelog section for this version, without its heading.
+          awk -v v="$VERSION" '
+            index($0, "## " v " ") == 1 || $0 == "## " v { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+
+          flags=()
+          [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
+          gh release create "$TAG" --verify-tag --title "$TAG" \
+            --notes-file notes.md "${flags[@]}"
